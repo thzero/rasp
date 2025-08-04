@@ -1,0 +1,45 @@
+-------------------------------------------------------------------------------
+        Rocket Altitude Simulation Program (RASP) 3.2   Feb 15, 1994 
+-------------------------------------------------------------------------------
+
+FILES -
+  rasp.c      - The simulation program source.
+  raspinfo.c  - The engine database examiner program source.
+  air.c       - Function to decrease air density with altitude
+  rasp.eng    - The engine database (an ASCII text file).
+  Makefile    - A makefile for most unix systems.
+
+
+RASP MISC NOTES -
+   1. The type of system (#define UNIX/MSDOS/VMS) must be set in rasp.c
+   2. The site altitude (#define SITE_ALTITUDE) must be set air.c. 
+
+
+TO USE RASP WITH GNUPLOT: 
+   1. Execute rasp, storing output to a file (h120 for example)
+   2. gnuplot
+      plot "h120" using 2 with lines         <- plot altitude
+      plot "h120" using 3 with lines         <- plot velocity 
+      plot "h120" using 4 with lines         <- plot acceleration
+
+
+Revision History:
+
+ * RASP89 - Rocket Altitude Simulation Program
+ * Based on the simple BASIC program written by
+ * Harry Stine in 1979, modified and converted
+ * into C by Mark A. Storin, Sept/Oct 1989.
+ * Rev 2 by Kent Hoult, June 1990.
+ *
+ * 10-20-89  modified to allow multiple stages up to 3.
+ * 07-01-90  modified to use linear segment engine thrust tables from data file
+ *           smaller time increments, and crude supersonic transition drag.
+ * 6/7/93    Modified to support staging delays.
+ *           Made changes to the supersonic transition drag equations.
+ *           Migrated lots of global variables to local (with meaningful names)
+ *           Rev #3  Stu Barrett
+ * 12/29/93  Added support for VAX/VMS - Rusty Whitman
+ * 02/15/94  Decrease air density with altitude/temp - added air_density()
+ *           Make output gnuplot compatible and update README 
+ *           Rev 3.2  - Mark C. Spiegl (spiegl@rtsg.mot.com)
+

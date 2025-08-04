@@ -1,0 +1,69 @@
+#!/bin/sh
+
+AwkPrg=gawk
+
+PrgNam="`basename $0`"
+PrgDir="`dirname  $0`"
+[ "${PrgDir}" = "" ] && PrgDir="."
+
+Capt=""
+Geez="T"
+Head="T"
+Vel="V"
+Imp="T"
+Sort="A"                # order = Impulse,  Motor,  Altitude, Velocity, Gee,
+                        #         FileName, Extent
+
+while  getopts aghilmvc:o:s: junk
+do
+   case $junk in
+      a)    Geez="F"       ;;
+      g)    Geez="F"       ;;
+      h)    Head="F"       ;;
+      i)    Imp="T"        ;;
+      l)    Imp="F"        ;;
+      v)    Vel="V"        ;;
+      c)    Capt="$OPTARG" ;;
+      s)    Sort="$OPTARG" ;;
+      o)    Sort="$OPTARG" ;;
+      m)    Vel="M"        ;;
+   esac
+done
+
+shift `expr $OPTIND - 1`
+
+[ "${Capt}" != "" ] &&  echo "capt    $Capt"  > raspdata.prm
+                        echo "geez    $Geez" >> raspdata.prm
+                        echo "vtype   $Vel"  >> raspdata.prm
+                        echo "sort    $Sort" >> raspdata.prm
+                        echo "imp     $Imp"  >> raspdata.prm
+                        echo "done"          >> raspdata.prm
+
+if [ "$Head" = "T" ]
+then
+
+   ${AwkPrg} -f ${PrgDir}/${PrgNam}.hed $1
+
+fi
+
+${AwkPrg} -f ${PrgDir}/${PrgNam}.awk $* | 
+if [ "$Sort" != "NONE" ]
+then
+   sort 
+else
+   cat
+fi |
+${AwkPrg} '
+   BEGIN {
+      FS = "|"
+   }
+   {
+      print $2
+   }
+   END {
+      print ""
+   }'
+
+rm raspdata.prm
+
+exit 0

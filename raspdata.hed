@@ -1,0 +1,303 @@
+BEGIN {
+
+   PrmFile = "raspdata.prm"
+
+   while (( getline < PrmFile ) > 0 )
+   {
+      if ( $1 == "capt" )
+         Capt = substr ( $0, index ( $0, $2 ))
+      else if ( $1 == "geez" )
+         Geez = $2
+      else if ( $1 == "vtype" )
+         VType = $2
+      else if ( $1 == "sort" )
+         Sort = $2
+      else if ( $1 == "imp" )
+         Imp = $2
+      else if ( $1 == "done" )
+         break
+   }
+
+   MaxStage = 0
+   Kg2Oz = 35.27396
+   MFile = ""
+
+}
+{
+
+   if ( index ( $0, "#Rocket Name:" ) == 1 )
+   {
+      RocketName = substr ( $0, index ( $0, $3 ))
+      next
+   }
+
+   if ( index ( $0, "#Motor File:" ) == 1 )
+   {
+      MFile  = $(NF)
+      next
+   }
+
+   if ( index ( $0, "#Stage  Engine" ) == 1 )
+   {
+      getline
+      getline
+      getline
+
+      Stage  = $2+0
+
+      if ( Stage > MaxStage )
+         MaxStage = Stage
+
+      NumMot [ Stage ] = substr ( $3, 2 ) + 0
+      Motor  [ Stage ] = $4
+      DMass  [ Stage ] = $5
+      LMass  [ Stage ] = $6
+      DDiam  [ Stage ] = $7
+      EDiam  [ Stage ] = $8
+      Cd     [ Stage ] = $9
+
+      DM += $5
+      LM += $6
+
+      if ( $7+0 > LD )
+         DD = $7+0
+
+      if ( $8+0 > LD )
+         ED = $8+0
+
+      if ( $9+0 > LD )
+         CD = $9+0
+
+      next
+   }
+
+   if (( $1 == "#Type" ) && ( Stage == 1 ))
+   {
+      getline ; getline
+
+      Mot = substr ( $1, 2 )
+      Eng = MotorStr( Mot, $2 )
+
+      It  =  (( $4+0.0 ) >= 10000 ) ? sprintf ( "%7.0f", $4 ) : \
+                                      sprintf ( "%7.1f", $4 )
+
+      Tb  = $6 + 0.0
+
+      next
+   }
+
+   if ( index ( $0, "#Launch rod" ) == 1 )
+   {
+      RodLen = $9 + 0
+      next
+   }
+
+   if ( index ( $0, "#Site Altitude" ) == 1 )
+   {
+      SiteAlt  = $4 + 0
+      SiteTemp = $8 + 0
+      TempUnit = $9
+      next
+   }
+   if ( index ( $0, "#Barometer" ) == 1 )
+   {
+      SitePress = $3 + 0
+      SiteRho   = $7 + 0
+      SiteMach  = $11+ 0
+      exit
+   }
+}
+function GetMotorMass( Eng, MFile,    PM )
+{
+   PM = 0
+
+   if ( MFile )
+   {
+      while (( getline < MFile ) > 0 )
+      {
+         if ( match ( $0, /^ *; */ ) == 0 )
+         {
+            if ( NF >= 7 )
+            {
+               if ( $1 == Eng )
+               {
+                  PM = $5 * Kg2Oz
+                  break
+               }
+            }
+         }
+      }
+      close ( MFile )
+   }
+   return ( PM )
+}
+END {
+
+   l = length ( Capt )
+
+   if ( l <= 0 )
+   {
+      Capt = RocketName
+      l = length ( Capt )
+   }
+
+   if ( l < 20 )
+      printf ( "\n%-20s %s\n\n", "", Capt )
+   else
+      printf ( "\n%s\n\n", Center( Capt, 74 ))
+
+   if ( Imp == "T" )
+      printf ( "%20s %-8s  %10.2f    %s\n", "", "DMass", DM, "oz" )
+   else
+   {
+      MM = LM - DM
+      PM = GetMotorMass( Mot, MFile )
+
+      printf ( "%20s %-8s       %s\n", "", "Motor", Eng )
+      printf ( "%20s %-8s  %10.2f    %s\n", "", "MMass", MM, "oz" )
+      printf ( "%20s %-8s  %10.2f    %s\n", "", "PMass", PM, "oz" )
+      printf ( "%20s %-8s  %10.2f    %s\n", "", "Impulse", It, "N-sec" )
+      printf ( "%20s %-8s  %10.2f    %s\n", "", "TBurn", Tb, "N-sec" )
+      print ""
+   }
+
+#  printf ( "%20s %-8s  %10.2f    %s\n", "", "LMass", LM, "oz" )
+
+   if ( DD == ED )
+      printf ( "%20s %-8s  %10.2f    %s\n", "", "RDiam", DD, "in" )
+   else
+   {
+      printf ( "%20s %-8s  %10.2f    %s\n", "", "DDiam", DD, "in" )
+      printf ( "%20s %-8s  %10.2f    %s\n", "", "EDiam", ED, "in" )
+   }
+   printf ( "%20s %-8s  %10.2f    %s\n", "", "CD", CD, "" )
+   printf ( "%20s %-8s  %10.2f    %s\n", "", "Rail", RodLen, "ft" )
+
+   print ""
+
+   printf ( "%20s %-8s  %10.2f    %s\n", "", "SiteAlt", SiteAlt, "ft" )
+   printf ( "%20s %-8s  %10.2f    %s\n", "", "SiteTemp", SiteTemp, "F" )
+   printf ( "%20s %-8s  %10.2f    %s\n", "", "SiteBaro", SitePress, "inHg" )
+   printf ( "%20s %-8s  %9.1f     %s\n", "", "SiteMach", SiteMach, "ft/sec" )
+   printf ( "%20s %-8s  %12.4f  %s\n", "", "SiteRho", SiteRho, "Kg/m^3" )
+
+   print ""
+
+   if ( Imp == "T" )
+   {
+   if ( Geez == "T" )
+   {
+      printf ( "%-9s %7s  %12s  %5s  %5s  %5s  %5s  %5s  %5s\n", \
+               "Motor","Total I", "Max (Min) Gs","V-Rod","VMax","Alt", "TBurn", "TAlt", "Delay" )
+      printf ( "%-9s %7s  %12s  %5s  %5s  %5s  %5s  %5s  %5s\n", \
+               "=========","=======", "============","=====","=====","=====", "=====", "=====","=====" )
+   }
+   else
+   {
+      printf ( "%-9s %7s  %5s  %5s  %5s  %5s  %5s  %5s  %s\n", \
+               "Motor","Total I", "V-Rod","VMax","Alt", "TBurn", "TAlt", "Delay", "Avail Delay" )
+      printf ( "%-9s %-6s  %7s  %5s  %5s  %5s  %5s  %5s  %5s  %s\n", \
+               "=========", "=======", "=====","=====","=====", "=====", "=====","=====", "===========" )
+   }
+   }
+   else                                # Imp != "T"
+   {
+   if ( Geez == "T" )
+   {
+      printf ( "%-9s %7s  %12s  %5s  %5s  %5s  %5s  %5s\n", \
+               "Motor","LMass", "Max (Min) Gs","V-Rod","VMax","Alt", "TAlt", "Delay" )
+      printf ( "%-9s %7s  %12s  %5s  %5s  %5s  %5s  %5s\n", \
+               "=========","=======", "============","=====","=====","=====", "=====","=====" )
+   }
+   else
+   {
+      printf ( "%-9s %7s  %5s  %5s  %5s  %5s  %5s  %s\n", \
+               "Motor","LMass", "V-Rod","VMax","Alt", "TAlt", "Delay", "Avail Delay" )
+      printf ( "%-9s %-6s  %7s  %5s  %5s  %5s  %5s  %s\n", \
+               "=========", "=======", "=====","=====","=====", "=====", "=====", "===========" )
+   }
+   }
+}
+function Center(  Instr, Width,     f, l ) {
+
+   if (( l = length ( Instr ) + 1 ) >= Width )
+      return ( Instr )
+
+   if (( l = int (( Width - l ) / 2 )) < 1 )
+      return ( Instr )
+
+   f = sprintf ( "%%%ds%%s", l )
+
+   return ( sprintf ( f, "", Instr ))
+}
+function MotorStr( Motor, Mfg,         Code, p, Suffix )
+{
+   if (( p = index ( Mfg, "-" )) > 0 )
+   {
+      Code = EngineMfg( substr ( Mfg, 1, p-1 ))
+      Suffix = ProType( substr ( Mfg, p+1 ))
+   }
+   else
+   {
+      Code = EngineMfg( Mfg )
+      Suffix = ""
+   }
+
+   AvgImp = sprintf ( "%s%011d", substr ( Motor, 1, 1 ), substr ( Motor, 2 )+0 )
+
+   return ( sprintf ( "%s-%s%s", Code, Motor, Suffix ))
+}
+function EngineMfg( Code, RetCode,  p )
+{
+   RetCode = Code
+
+   if ( Code == "E" )
+      RetCode = "ES"
+   else if ( Code == "F" )
+      RetCode = "FS"
+   else if ( Code == "V" )
+      RetCode = "VL"
+   else if ( Code == "P" )
+      RetCode = "AP"
+   else if (( Code == "A" ) || ( Code == "AT" ) || ( Code == "ISP" ))
+      RetCode = "AT"
+   else if (( Code == "K" )  || ( Code == "KO" ) || \
+            ( Code == "TR" ) || ( Code == "TRM" ))
+   {
+      RetCode = "KO"
+   }
+   else
+      RetCode = ToUpper( substr ( sprintf ( "%s ", Code ), 1, 2 ))
+
+   return RetCode
+}
+function ProType( Code )
+{
+   RetCode = Code
+
+   if ( Code == "BJ" )
+      RetCode = "J"
+   else if ( Code == "WL" )
+      RetCode = "W"
+   else if ( Code == "BT" )
+      RetCode = "T"
+
+   return RetCode
+}
+function ToUpper( InStr,    OutStr, i, c, p )
+{
+   OutStr = ""
+
+   for ( i = 1 ; i <= length ( InStr ) ; i++ )
+   {
+      c = substr ( InStr, i, 1 )
+
+      p = index ( Lowers, c )
+
+      if ( p == 0 )
+         OutStr = sprintf ( "%s%s", OutStr, c )
+      else
+         OutStr = sprintf ( "%s%s", OutStr, substr ( Uppers, p, 1 ))
+   }
+   return OutStr
+}
